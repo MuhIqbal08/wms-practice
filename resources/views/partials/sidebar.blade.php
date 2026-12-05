@@ -9,7 +9,6 @@
             'label' => 'Master Data',
             'items' => [
                 ['key' => 'warehouses', 'label' => 'Warehouses', 'route' => 'master.warehouses.index'],
-                ['key' => 'locations', 'label' => 'Zones, Racks & Bins', 'route' => 'master.bins.index'],
                 ['key' => 'products', 'label' => 'Products & UoM', 'route' => 'master.products.index'],
                 ['key' => 'suppliers', 'label' => 'Suppliers', 'route' => 'master.suppliers.index'],
                 ['key' => 'customers', 'label' => 'Customers', 'route' => 'master.customers.index'],

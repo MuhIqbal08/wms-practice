@@ -1,15 +1,20 @@
 <x-layouts.guest title="Sign In">
-    <form action="{{ route('dashboard.index') }}" method="GET" class="space-y-5">
+    <form action="{{ route('login.attempt') }}" method="POST" class="space-y-5">
+        @csrf
+
         <div>
             <h2 class="text-base font-extrabold text-brand-navy">Sign in to your account</h2>
             <p class="text-xs text-slate-600 mt-1">Enter your employee credentials to access the warehouse console.</p>
         </div>
 
+        @if (session('error'))
+            <x-alert type="error" :message="session('error')" />
+        @endif
+
         <x-form-input
             name="email"
             type="email"
             label="Email Address"
-            value="manager@wms.test"
             placeholder="name@company.com"
             required
             autocomplete="email"
@@ -19,7 +24,6 @@
             name="password"
             type="password"
             label="Password"
-            value="password"
             placeholder="Enter your password"
             required
             autocomplete="current-password"
@@ -30,12 +34,11 @@
                 <input
                     type="checkbox"
                     name="remember"
-                    checked
+                    value="1"
                     class="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy"
                 >
                 <span>Remember this device</span>
             </label>
-            <span class="text-slate-600">Preview Mode</span>
         </div>
 
         <x-button type="submit" class="w-full">

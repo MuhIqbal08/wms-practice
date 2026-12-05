@@ -8,13 +8,15 @@
     </x-slot:actions>
 
     <form
-        action="{{ route('master.products.index') }}"
-        method="GET"
+        action="{{ route('master.products.store') }}"
+        method="POST"
         x-data="{
             uoms: [{ uom_name: 'BOX', conversion_factor: '12', barcode: '' }]
         }"
         class="space-y-6"
     >
+        @csrf
+
         <div class="bg-white rounded-2xl border border-border-subtle p-6 shadow-xs space-y-5">
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-brand-navy border-b border-border-subtle pb-3">
                 Basic Product Information
@@ -22,12 +24,11 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <x-form-input name="sku" label="SKU Code" placeholder="MED-PARA-500" required />
-                <x-form-input name="barcode" label="Base Barcode (EAN-13)" placeholder="8990001000001" />
+                <x-form-input name="barcode" label="Base Barcode (EAN-13)" placeholder="8990001000099" />
                 <x-form-select
                     name="category"
                     label="Category"
-                    :options="['Pharmaceuticals' => 'Pharmaceuticals', 'Medical Devices' => 'Medical Devices', 'Packaging Materials' => 'Packaging Materials']"
-                    required
+                    :options="$categories"
                 />
             </div>
 
@@ -38,7 +39,7 @@
                 <x-form-select
                     name="base_uom"
                     label="Base UoM"
-                    :options="['PCS' => 'PCS - Pieces', 'BTL' => 'BTL - Bottle']"
+                    :options="$uoms"
                     selected="PCS"
                     required
                 />
@@ -52,22 +53,22 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <x-form-input name="min_stock_alert" type="number" label="Min. Stock Alert (Base UoM)" value="200" />
-                <x-form-input name="unit_cost" type="number" label="Standard Unit Cost (IDR)" value="1200" />
-                <x-form-input name="shelf_life_days" type="number" label="Shelf Life (Days)" value="730" />
+                <x-form-input name="min_stock_alert" type="number" step="0.0001" label="Min. Stock Alert (Base UoM)" value="100" />
+                <x-form-input name="unit_cost" type="number" step="0.01" label="Standard Unit Cost (IDR)" value="0" />
+                <x-form-input name="shelf_life_days" type="number" label="Shelf Life (Days)" value="365" />
             </div>
 
             <div class="flex flex-wrap gap-6 pt-2 text-sm text-slate-700">
                 <label class="inline-flex items-center gap-2 font-medium">
-                    <input type="checkbox" name="requires_batch" checked class="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy">
+                    <input type="checkbox" name="requires_batch" value="1" class="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy">
                     <span>Requires Batch / Lot</span>
                 </label>
                 <label class="inline-flex items-center gap-2 font-medium">
-                    <input type="checkbox" name="requires_expiry" checked class="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy">
+                    <input type="checkbox" name="requires_expiry" value="1" class="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy">
                     <span>Requires Expiry Date</span>
                 </label>
                 <label class="inline-flex items-center gap-2 font-medium">
-                    <input type="checkbox" name="requires_qc" checked class="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy">
+                    <input type="checkbox" name="requires_qc" value="1" class="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy">
                     <span>Requires Inbound QC</span>
                 </label>
             </div>
@@ -93,15 +94,15 @@
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end p-3 rounded-xl bg-canvas-bg border border-border-subtle">
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">UoM Name</label>
-                            <input type="text" x-model="uom.uom_name" placeholder="BOX / CTN" class="w-full min-h-10 px-3 py-2 rounded-lg border border-[#DCE0EC] bg-white text-sm">
+                            <input type="text" :name="`uoms[${index}][uom_name]`" x-model="uom.uom_name" placeholder="BOX / CTN" class="w-full min-h-10 px-3 py-2 rounded-lg border border-[#DCE0EC] bg-white text-sm">
                         </div>
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Conversion Factor</label>
-                            <input type="number" x-model="uom.conversion_factor" placeholder="12" class="w-full min-h-10 px-3 py-2 rounded-lg border border-[#DCE0EC] bg-white text-sm">
+                            <input type="number" step="0.0001" :name="`uoms[${index}][conversion_factor]`" x-model="uom.conversion_factor" placeholder="12" class="w-full min-h-10 px-3 py-2 rounded-lg border border-[#DCE0EC] bg-white text-sm">
                         </div>
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Package Barcode</label>
-                            <input type="text" x-model="uom.barcode" placeholder="8990002000001" class="w-full min-h-10 px-3 py-2 rounded-lg border border-[#DCE0EC] bg-white text-sm font-mono">
+                            <input type="text" :name="`uoms[${index}][barcode]`" x-model="uom.barcode" placeholder="8990002000099" class="w-full min-h-10 px-3 py-2 rounded-lg border border-[#DCE0EC] bg-white text-sm font-mono">
                         </div>
                         <div class="flex justify-end">
                             <x-button variant="danger" @click="uoms.splice(index, 1)" x-show="uoms.length > 1">

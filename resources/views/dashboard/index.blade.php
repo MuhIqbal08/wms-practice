@@ -1,36 +1,19 @@
-@php
-    $kpis = [
-        ['value' => '+120', 'label' => 'Total Active Bins', 'color' => 'amber', 'icon' => 'bins'],
-        ['value' => '450', 'label' => 'Total Active SKUs', 'color' => 'blue', 'icon' => 'skus'],
-        ['value' => '28,450', 'label' => 'Total Available Stock', 'color' => 'teal', 'icon' => 'stock'],
-        ['value' => '18+', 'label' => 'Active Suppliers', 'color' => 'orange', 'icon' => 'suppliers'],
-        ['value' => '+13', 'label' => 'Pending Inbound (ASN)', 'color' => 'rose', 'icon' => 'inbound'],
-        ['value' => 'Rp 66.7M', 'label' => 'Total Inventory Value', 'color' => 'slate', 'icon' => 'value'],
-        ['value' => '50', 'label' => 'Outbound Orders Today', 'color' => 'purple', 'icon' => 'outbound'],
-        ['value' => '12', 'label' => 'Low Stock / Near-Expiry', 'color' => 'rose', 'icon' => 'alert'],
-    ];
-
-    $alerts = [
-        ['sku' => 'MED-PARA-500', 'name' => 'Paracetamol 500mg Tablet', 'batch' => 'LOT-MED-PARA-500-A', 'bin' => 'Z3-PIC-R01-B01', 'available' => 120, 'min' => 200, 'expiry' => '2027-02-05', 'status' => 'LOW_STOCK'],
-        ['sku' => 'MED-AMOX-500', 'name' => 'Amoxicillin 500mg Capsule', 'batch' => 'LOT-MED-AMOX-500-A', 'bin' => 'Z3-PIC-R01-B02', 'available' => 45, 'min' => 150, 'expiry' => '2027-01-20', 'status' => 'NEAR_EXPIRY'],
-        ['sku' => 'MED-INSU-100', 'name' => 'Insulin Glargine Pen 100IU', 'batch' => 'LOT-MED-INSU-100-A', 'bin' => 'Z3-PIC-R02-B01', 'available' => 18, 'min' => 40, 'expiry' => '2027-01-10', 'status' => 'NEAR_EXPIRY'],
-        ['sku' => 'DEV-MASK-N95', 'name' => 'Medical Respirator Mask N95', 'batch' => 'LOT-DEV-MASK-N95-A', 'bin' => 'Z2-BUL-R01-B03', 'available' => 320, 'min' => 500, 'expiry' => '2028-06-15', 'status' => 'LOW_STOCK'],
-        ['sku' => 'PKG-BUBL-50', 'name' => 'Bubble Wrap Roll 50m', 'batch' => 'NON-BATCH', 'bin' => 'Z2-BUL-R02-B02', 'available' => 12, 'min' => 30, 'expiry' => '-', 'status' => 'LOW_STOCK'],
-    ];
-@endphp
-
-<x-layouts.app title="Dashboard" activeMenu="dashboard" currentWarehouse="WH-JKT-01">
+<x-layouts.app title="Dashboard" activeMenu="dashboard" :currentWarehouse="$currentWarehouseCode ?? 'WH-JKT-01'">
     <x-slot:subtitle>
-        Active Warehouse: <span class="font-mono font-bold text-brand-navy">WH-JKT-01</span> (Jakarta Central Distribution Hub)
+        Active Warehouse: <span class="font-mono font-bold text-brand-navy">{{ $currentWarehouseModel->code ?? 'WH-JKT-01' }}</span> ({{ $currentWarehouseModel->name ?? 'Warehouse' }})
     </x-slot:subtitle>
 
     <x-slot:actions>
-        <x-button variant="secondary" :href="route('master.warehouses.show', ['id' => 1])">
-            View Bin Map
-        </x-button>
-        <x-button :href="route('master.products.create')">
-            + New SKU
-        </x-button>
+        @if (isset($currentWarehouseModel))
+            <x-button variant="secondary" :href="route('master.warehouses.show', $currentWarehouseModel)">
+                View Bin Map
+            </x-button>
+        @endif
+        @can('product.create')
+            <x-button :href="route('master.products.create')">
+                + New SKU
+            </x-button>
+        @endcan
     </x-slot:actions>
 
     {{-- 2x4 KPI Grid --}}
@@ -74,7 +57,7 @@
         class="space-y-3"
         aria-label="Low Stock and Near Expiry Alert List"
     >
-        <x-filter-bar title="LOW STOCK & NEAR-EXPIRY ALERT LIST">
+        <x-filter-bar title="LOW STOCK &amp; NEAR-EXPIRY ALERT LIST">
             <x-slot:filters>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
@@ -108,37 +91,43 @@
             </x-slot:filters>
         </x-filter-bar>
 
-        <x-data-table>
-            <x-slot:head>
-                <tr>
-                    <th class="py-3.5 px-5">SKU / Product Name</th>
-                    <th class="py-3.5 px-5">Batch Number</th>
-                    <th class="py-3.5 px-5">Bin Location</th>
-                    <th class="py-3.5 px-5 text-right">Available Qty</th>
-                    <th class="py-3.5 px-5 text-right">Min. Threshold</th>
-                    <th class="py-3.5 px-5">Expiry Date</th>
-                    <th class="py-3.5 px-5">Status</th>
-                </tr>
-            </x-slot:head>
+        @if (empty($alerts))
+            <div class="bg-white rounded-2xl border border-border-subtle">
+                <x-empty-state title="All stock levels healthy" description="No SKUs are currently below minimum threshold or nearing expiry." />
+            </div>
+        @else
+            <x-data-table>
+                <x-slot:head>
+                    <tr>
+                        <th class="py-3.5 px-5">SKU / Product Name</th>
+                        <th class="py-3.5 px-5">Batch Number</th>
+                        <th class="py-3.5 px-5">Bin Location</th>
+                        <th class="py-3.5 px-5 text-right">Available Qty</th>
+                        <th class="py-3.5 px-5 text-right">Min. Threshold</th>
+                        <th class="py-3.5 px-5">Expiry Date</th>
+                        <th class="py-3.5 px-5">Status</th>
+                    </tr>
+                </x-slot:head>
 
-            @foreach ($alerts as $row)
-                <tr
-                    x-show="(alertFilter === 'ALL' || alertFilter === '{{ $row['status'] }}') && (search === '' || '{{ strtolower($row['sku'].' '.$row['name']) }}'.includes(search.toLowerCase()))"
-                >
-                    <td class="py-3.5 px-5">
-                        <div class="font-bold text-brand-navy">{{ $row['name'] }}</div>
-                        <div class="font-mono text-xs text-slate-600">{{ $row['sku'] }}</div>
-                    </td>
-                    <td class="py-3.5 px-5 font-mono text-xs">{{ $row['batch'] }}</td>
-                    <td class="py-3.5 px-5 font-mono text-xs font-semibold text-brand-navy">{{ $row['bin'] }}</td>
-                    <td class="py-3.5 px-5 text-right font-bold tabular-nums text-rose-700">{{ number_format($row['available']) }}</td>
-                    <td class="py-3.5 px-5 text-right tabular-nums text-slate-600">{{ number_format($row['min']) }}</td>
-                    <td class="py-3.5 px-5 font-mono text-xs">{{ $row['expiry'] }}</td>
-                    <td class="py-3.5 px-5">
-                        <x-status-badge :status="$row['status']" />
-                    </td>
-                </tr>
-            @endforeach
-        </x-data-table>
+                @foreach ($alerts as $row)
+                    <tr
+                        x-show="(alertFilter === 'ALL' || alertFilter === '{{ $row['status'] }}') && (search === '' || '{{ strtolower($row['sku'].' '.$row['name']) }}'.includes(search.toLowerCase()))"
+                    >
+                        <td class="py-3.5 px-5">
+                            <div class="font-bold text-brand-navy">{{ $row['name'] }}</div>
+                            <div class="font-mono text-xs text-slate-600">{{ $row['sku'] }}</div>
+                        </td>
+                        <td class="py-3.5 px-5 font-mono text-xs">{{ $row['batch'] }}</td>
+                        <td class="py-3.5 px-5 font-mono text-xs font-semibold text-brand-navy">{{ $row['bin'] }}</td>
+                        <td class="py-3.5 px-5 text-right font-bold tabular-nums text-rose-700">{{ number_format($row['available'], 0) }}</td>
+                        <td class="py-3.5 px-5 text-right tabular-nums text-slate-600">{{ number_format($row['min'], 0) }}</td>
+                        <td class="py-3.5 px-5 font-mono text-xs">{{ $row['expiry'] }}</td>
+                        <td class="py-3.5 px-5">
+                            <x-status-badge :status="$row['status']" />
+                        </td>
+                    </tr>
+                @endforeach
+            </x-data-table>
+        @endif
     </section>
 </x-layouts.app>
