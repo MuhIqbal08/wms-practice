@@ -10,7 +10,7 @@ use Tests\TestCase;
 class Fase2PreviewPagesTest extends TestCase
 {
     #[Test]
-    public function all_auth_dashboard_master_inbound_and_inventory_preview_pages_render_without_error(): void
+    public function all_fase2_static_ui_preview_pages_render_without_error(): void
     {
         $routes = [
             '/login',
@@ -41,6 +41,20 @@ class Fase2PreviewPagesTest extends TestCase
             '/inventory/opname',
             '/inventory/opname/1/count',
             '/inventory/adjustments',
+            '/outbound/orders',
+            '/outbound/orders/create',
+            '/outbound/orders/1',
+            '/outbound/picking',
+            '/outbound/picking/1/execute',
+            '/outbound/packing',
+            '/outbound/packing/1/pack',
+            '/outbound/shipping',
+            '/outbound/shipping/1',
+            '/outbound/shipping/1/surat-jalan',
+            '/reports',
+            '/scanner',
+            '/scanner/putaway',
+            '/scanner/picking',
         ];
 
         foreach ($routes as $uri) {

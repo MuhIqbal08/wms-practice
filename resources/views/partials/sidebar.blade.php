@@ -44,7 +44,8 @@
             'items' => [
                 ['key' => 'outbound-orders', 'label' => 'Sales Orders', 'route' => 'outbound.orders.index'],
                 ['key' => 'outbound-picking', 'label' => 'Pick Lists', 'route' => 'outbound.picking.index'],
-                ['key' => 'outbound-packing', 'label' => 'Packing & Dispatch', 'route' => 'outbound.packing.index'],
+                ['key' => 'outbound-packing', 'label' => 'Packing & Verify', 'route' => 'outbound.packing.index'],
+                ['key' => 'outbound-shipping', 'label' => 'Shipping & Surat Jalan', 'route' => 'outbound.shipping.index'],
             ],
         ],
     ];
@@ -142,9 +143,8 @@
         <div class="pt-3 mt-3 border-t border-white/10 space-y-1">
             @php
                 $reports = [
-                    ['key' => 'stock-card', 'label' => 'Stock Card Report', 'route' => 'reports.stock-card'],
-                    ['key' => 'near-expiry', 'label' => 'Near-Expiry Alert', 'route' => 'reports.near-expiry'],
-                    ['key' => 'audit-logs', 'label' => 'Audit Logs', 'route' => 'reports.audit-logs'],
+                    ['key' => 'reports', 'label' => 'Operational Reports', 'route' => 'reports.index'],
+                    ['key' => 'scanner', 'label' => 'Handheld Scanner Mode', 'route' => 'scanner.index'],
                 ];
             @endphp
             @foreach ($reports as $report)
