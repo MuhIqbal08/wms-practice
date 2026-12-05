@@ -21,7 +21,8 @@
             'key' => 'inbound',
             'label' => 'Inbound',
             'items' => [
-                ['key' => 'inbound-orders', 'label' => 'ASN & Receiving', 'route' => 'inbound.orders.index'],
+                ['key' => 'inbound-po', 'label' => 'Purchase Orders / ASN', 'route' => 'inbound.po.index'],
+                ['key' => 'inbound-orders', 'label' => 'Goods Receipts', 'route' => 'inbound.orders.index'],
                 ['key' => 'inbound-qc', 'label' => 'QC Inspection', 'route' => 'inbound.qc.index'],
                 ['key' => 'inbound-putaway', 'label' => 'Put-away Tasks', 'route' => 'inbound.putaway.index'],
             ],
