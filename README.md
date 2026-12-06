@@ -116,11 +116,6 @@ php artisan test --compact
 
 ## 7. Dokumentasi Proyek
 
-Seluruh dokumen spesifikasi, arsitektur, desain UI, dan panduan operasional tersedia di repositori ini:
+Seluruh dokumen panduan operasional tersedia di repositori ini:
 
-- [PRD.md](PRD.md) — Product Requirements Document & Matriks Segregation of Duties
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Cetak Biru Arsitektur, ERD Database & State Machine
-- [DESIGN.md](DESIGN.md) — Sistem Desain UI, Palet Warna & Spesifikasi Komponen
-- [TASK.md](TASK.md) — Peta Jalan Pengerjaan & Status Checklist Fase 1–3
-- [DOCS-FASE1.md](DOCS-FASE1.md) — Penjelasan Lengkap Struktur Database, Model, Factory & Seeder
 - [documentation.docx](documentation.docx) — Panduan Pengguna (User Manual) & SOP Operasional Gudang (Non-IT)
