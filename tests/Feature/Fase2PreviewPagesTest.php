@@ -13,15 +13,6 @@ class Fase2PreviewPagesTest extends TestCase
     public function remaining_fase2_preview_pages_render_without_error(): void
     {
         $routes = [
-            '/inbound/po',
-            '/inbound/po/create',
-            '/inbound/po/1',
-            '/inbound/receipts',
-            '/inbound/receipts/create',
-            '/inbound/qc',
-            '/inbound/qc/1/inspect',
-            '/inbound/putaway',
-            '/inbound/putaway/1/execute',
             '/inventory/balances',
             '/inventory/ledger',
             '/inventory/transfers',

@@ -1,17 +1,10 @@
-@php
-    $purchaseOrders = [
-        ['id' => 1, 'po_number' => 'PO-202612-0001', 'supplier' => 'PT Kimia Farma Trading', 'warehouse' => 'WH-JKT-01', 'expected' => '2026-12-06', 'items' => 4, 'status' => \App\Enums\InboundStatus::SCHEDULED],
-        ['id' => 2, 'po_number' => 'PO-202612-0002', 'supplier' => 'PT Kalbe Enseval Putra', 'warehouse' => 'WH-JKT-01', 'expected' => '2026-12-07', 'items' => 2, 'status' => \App\Enums\InboundStatus::RECEIVING],
-        ['id' => 3, 'po_number' => 'PO-202612-0003', 'supplier' => 'PT Indo Packaging Utama', 'warehouse' => 'WH-SBY-01', 'expected' => '2026-12-08', 'items' => 3, 'status' => \App\Enums\InboundStatus::DRAFT],
-        ['id' => 4, 'po_number' => 'PO-202611-0098', 'supplier' => 'PT Kimia Farma Trading', 'warehouse' => 'WH-JKT-01', 'expected' => '2026-11-30', 'items' => 5, 'status' => \App\Enums\InboundStatus::COMPLETED],
-    ];
-@endphp
-
 <x-layouts.app title="Purchase Orders / ASN" activeMenu="inbound-po">
     <x-slot:subtitle>Manage incoming supplier purchase orders and Advanced Shipping Notices.</x-slot:subtitle>
 
     <x-slot:actions>
-        <x-button :href="route('inbound.po.create')">+ Create PO / ASN</x-button>
+        @can('inbound.create')
+            <x-button :href="route('inbound.po.create')">+ Create PO / ASN</x-button>
+        @endcan
     </x-slot:actions>
 
     <div x-data="{ search: '', statusFilter: 'ALL' }" class="space-y-4">
@@ -51,21 +44,25 @@
                 </tr>
             </x-slot:head>
 
-            @foreach ($purchaseOrders as $po)
-                <tr x-show="(statusFilter === 'ALL' || statusFilter === '{{ $po['status']->value }}') && (search === '' || '{{ strtolower($po['po_number'].' '.$po['supplier']) }}'.includes(search.toLowerCase()))">
+            @forelse ($purchaseOrders as $po)
+                <tr x-show="(statusFilter === 'ALL' || statusFilter === '{{ $po->status }}') && (search === '' || '{{ strtolower($po->po_number.' '.$po->supplier->name) }}'.includes(search.toLowerCase()))">
                     <td class="py-3.5 px-5 font-mono font-bold text-brand-navy">
-                        <a href="{{ route('inbound.po.show', ['id' => $po['id']]) }}" class="hover:underline">{{ $po['po_number'] }}</a>
+                        <a href="{{ route('inbound.po.show', $po) }}" class="hover:underline">{{ $po->po_number }}</a>
                     </td>
-                    <td class="py-3.5 px-5 font-semibold text-slate-800">{{ $po['supplier'] }}</td>
-                    <td class="py-3.5 px-5 font-mono text-xs">{{ $po['warehouse'] }}</td>
-                    <td class="py-3.5 px-5 font-mono text-xs">{{ $po['expected'] }}</td>
-                    <td class="py-3.5 px-5 text-center tabular-nums font-bold">{{ $po['items'] }}</td>
-                    <td class="py-3.5 px-5"><x-status-badge :status="$po['status']" /></td>
+                    <td class="py-3.5 px-5 font-semibold text-slate-800">{{ $po->supplier->name }}</td>
+                    <td class="py-3.5 px-5 font-mono text-xs">{{ $po->warehouse->code }}</td>
+                    <td class="py-3.5 px-5 font-mono text-xs">{{ $po->expected_date?->toDateString() ?? '-' }}</td>
+                    <td class="py-3.5 px-5 text-center tabular-nums font-bold">{{ $po->items_count }}</td>
+                    <td class="py-3.5 px-5"><x-status-badge :status="$po->status" /></td>
                     <td class="py-3.5 px-5 text-right space-x-2">
-                        <x-button variant="secondary" :href="route('inbound.po.show', ['id' => $po['id']])">Detail</x-button>
+                        <x-button variant="secondary" :href="route('inbound.po.show', $po)">Detail</x-button>
                     </td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="7"><x-empty-state title="No purchase orders" description="Create a Purchase Order / ASN to schedule incoming goods." /></td>
+                </tr>
+            @endforelse
         </x-data-table>
     </div>
 </x-layouts.app>

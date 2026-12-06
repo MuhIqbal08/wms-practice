@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Inbound\GoodsReceiptController;
+use App\Http\Controllers\Inbound\PurchaseOrderController;
+use App\Http\Controllers\Inbound\PutawayController;
+use App\Http\Controllers\Inbound\QcInspectionController;
 use App\Http\Controllers\Master\CustomerController;
 use App\Http\Controllers\Master\ProductController;
 use App\Http\Controllers\Master\RoleController;
@@ -46,6 +50,26 @@ Route::middleware(['auth', 'active.user', 'warehouse.context'])->group(function 
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
 
         Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+    });
+
+    Route::prefix('inbound')->name('inbound.')->group(function (): void {
+        Route::get('/po', [PurchaseOrderController::class, 'index'])->name('po.index');
+        Route::get('/po/create', [PurchaseOrderController::class, 'create'])->name('po.create');
+        Route::post('/po', [PurchaseOrderController::class, 'store'])->name('po.store');
+        Route::get('/po/{purchaseOrder}', [PurchaseOrderController::class, 'show'])->name('po.show');
+
+        Route::get('/receipts', [GoodsReceiptController::class, 'index'])->name('orders.index');
+        Route::get('/receipts/list', [GoodsReceiptController::class, 'index'])->name('receipts.index');
+        Route::get('/receipts/create', [GoodsReceiptController::class, 'create'])->name('receipts.create');
+        Route::post('/receipts', [GoodsReceiptController::class, 'store'])->name('receipts.store');
+
+        Route::get('/qc', [QcInspectionController::class, 'index'])->name('qc.index');
+        Route::get('/qc/{qcInspection}/inspect', [QcInspectionController::class, 'inspect'])->name('qc.inspect');
+        Route::post('/qc/{qcInspection}/inspect', [QcInspectionController::class, 'store'])->name('qc.store');
+
+        Route::get('/putaway', [PutawayController::class, 'index'])->name('putaway.index');
+        Route::get('/putaway/{putawayTask}/execute', [PutawayController::class, 'showExecute'])->name('putaway.execute');
+        Route::post('/putaway/{putawayTask}/execute', [PutawayController::class, 'execute'])->name('putaway.store');
     });
 });
 

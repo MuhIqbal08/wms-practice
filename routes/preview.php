@@ -12,22 +12,6 @@ use Illuminate\Support\Facades\Route;
 | until their controllers & services are integrated in subsequent steps.
 */
 
-Route::prefix('inbound')->name('inbound.')->group(function (): void {
-    Route::get('/po', fn () => view('inbound.po.index'))->name('po.index');
-    Route::get('/po/create', fn () => view('inbound.po.create'))->name('po.create');
-    Route::get('/po/{id}', fn () => view('inbound.po.show'))->name('po.show');
-
-    Route::get('/receipts', fn () => view('inbound.receipts.index'))->name('orders.index');
-    Route::get('/receipts/list', fn () => view('inbound.receipts.index'))->name('receipts.index');
-    Route::get('/receipts/create', fn () => view('inbound.receipts.create'))->name('receipts.create');
-
-    Route::get('/qc', fn () => view('inbound.qc.index'))->name('qc.index');
-    Route::get('/qc/{id}/inspect', fn () => view('inbound.qc.inspect'))->name('qc.inspect');
-
-    Route::get('/putaway', fn () => view('inbound.putaway.index'))->name('putaway.index');
-    Route::get('/putaway/{id}/execute', fn () => view('inbound.putaway.execute'))->name('putaway.execute');
-});
-
 Route::prefix('inventory')->name('inventory.')->group(function (): void {
     Route::get('/balances', fn () => view('inventory.balances.index'))->name('balances.index');
     Route::get('/ledger', fn () => view('inventory.movements.index'))->name('ledger.index');

@@ -2,10 +2,12 @@
     <x-slot:subtitle>Record physical quantities, batch numbers, expiry dates, and staging bin at dock.</x-slot:subtitle>
 
     <x-slot:actions>
-        <x-button variant="secondary" :href="route('inbound.receipts.index')">Back to Receipts</x-button>
+        <x-button variant="secondary" :href="route('inbound.orders.index')">Back to Receipts</x-button>
     </x-slot:actions>
 
-    <form action="{{ route('inbound.receipts.index') }}" method="GET" class="space-y-6">
+    <form action="{{ route('inbound.receipts.store') }}" method="POST" class="space-y-6">
+        @csrf
+
         <div class="bg-white rounded-2xl border border-border-subtle p-6 shadow-xs space-y-5">
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-brand-navy border-b border-border-subtle pb-3">
                 Receipt Header
@@ -13,20 +15,23 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <x-form-select
                     name="purchase_order_id"
-                    label="Reference PO / ASN"
-                    :options="['1' => 'PO-202612-0001 - PT Kimia Farma Trading', '2' => 'PO-202612-0002 - PT Kalbe Enseval Putra']"
-                    selected="1"
+                    label="Reference PO / ASN (Optional)"
+                    :options="$purchaseOrders->mapWithKeys(fn ($po) => [$po->id => $po->po_number.' - '.$po->supplier->name])->all()"
+                />
+                <x-form-select
+                    name="supplier_id"
+                    label="Supplier"
+                    :options="$suppliers->mapWithKeys(fn ($s) => [$s->id => $s->code.' - '.$s->name])->all()"
                     required
                 />
                 <x-form-select
                     name="staging_bin_id"
                     label="Receiving Staging Bin"
-                    :options="['1' => 'Z1-REC-R01-B01 (Receiving Dock 1)', '2' => 'Z1-REC-R01-B02 (Receiving Dock 2)']"
-                    selected="1"
+                    :options="$stagingBins->mapWithKeys(fn ($b) => [$b->id => $b->code])->all()"
                     required
                 />
-                <x-form-input name="grn_number" label="GRN Number" value="GRN-202612-0003" readonly />
             </div>
+            <x-form-input name="notes" label="Receiving Notes" placeholder="Seal intact, unloaded at Dock 1..." />
         </div>
 
         <div class="bg-white rounded-2xl border border-border-subtle p-6 shadow-xs space-y-4">
@@ -35,28 +40,24 @@
             </h2>
 
             <div class="p-4 rounded-xl bg-canvas-bg border border-border-subtle space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <span class="font-bold text-brand-navy">Paracetamol 500mg Tablet</span>
-                        <span class="ml-2 font-mono text-xs text-slate-600">MED-PARA-500</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="lg:col-span-2">
+                        <label for="rec-product" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Product SKU</label>
+                        <select id="rec-product" name="items[0][product_id]" class="w-full min-h-10 px-3 py-2 rounded-lg border border-[#DCE0EC] bg-white text-sm" required>
+                            @foreach ($products as $prod)
+                                <option value="{{ $prod->id }}">{{ $prod->sku }} - {{ $prod->name }} {{ $prod->requires_qc ? '(QC Req)' : '' }}</option>
+                            @endforeach
+                        </select>
                     </div>
-                    <div class="flex items-center gap-2 text-xs">
-                        <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold border border-amber-200">QC Required -> Quarantine</span>
-                        <span class="font-semibold text-slate-600">Expected: 1,000 PCS</span>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <x-form-input name="received_qty" type="number" label="Physical Received Qty (PCS)" value="1000" required />
-                    <x-form-input name="batch_number" label="Batch / Lot Number" value="LOT-202612-KF01" required />
-                    <x-form-input name="manufactured_date" type="date" label="Manufactured Date" value="2026-11-15" />
-                    <x-form-input name="expiry_date" type="date" label="Expiry Date (FEFO)" value="2028-11-15" required />
+                    <x-form-input name="items[0][received_qty]" type="number" step="0.0001" label="Received Qty" value="100" required />
+                    <x-form-input name="items[0][batch_number]" label="Batch / Lot Number" placeholder="LOT-202612-01" />
+                    <x-form-input name="items[0][expiry_date]" type="date" label="Expiry Date" value="{{ now()->addYear()->toDateString() }}" />
                 </div>
             </div>
         </div>
 
         <div class="flex justify-end gap-3">
-            <x-button variant="secondary" :href="route('inbound.receipts.index')">Cancel</x-button>
+            <x-button variant="secondary" :href="route('inbound.orders.index')">Cancel</x-button>
             <x-button type="submit">Confirm Receipt &amp; Post to Ledger</x-button>
         </div>
     </form>
