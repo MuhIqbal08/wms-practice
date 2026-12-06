@@ -61,6 +61,7 @@ Route::middleware(['auth', 'active.user', 'warehouse.context'])->group(function 
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
 
         Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::put('/roles/{role}/permissions', [RoleController::class, 'update'])->name('roles.permissions.update');
     });
 
     Route::prefix('inbound')->name('inbound.')->group(function (): void {
