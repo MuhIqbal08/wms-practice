@@ -35,7 +35,7 @@
         </a>
 
         <a
-            href="{{ route('inventory.opname.count', ['id' => 1]) }}"
+            href="{{ route('inventory.opnames.index') }}"
             class="block bg-white rounded-2xl p-5 border-2 border-brand-navy/20 hover:border-brand-navy shadow-xs transition-colors"
         >
             <div class="flex items-center justify-between">

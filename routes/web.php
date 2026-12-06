@@ -8,6 +8,11 @@ use App\Http\Controllers\Inbound\GoodsReceiptController;
 use App\Http\Controllers\Inbound\PurchaseOrderController;
 use App\Http\Controllers\Inbound\PutawayController;
 use App\Http\Controllers\Inbound\QcInspectionController;
+use App\Http\Controllers\Inventory\InventoryBalanceController;
+use App\Http\Controllers\Inventory\StockAdjustmentController;
+use App\Http\Controllers\Inventory\StockMovementController;
+use App\Http\Controllers\Inventory\StockOpnameController;
+use App\Http\Controllers\Inventory\StockTransferController;
 use App\Http\Controllers\Master\CustomerController;
 use App\Http\Controllers\Master\ProductController;
 use App\Http\Controllers\Master\RoleController;
@@ -70,6 +75,28 @@ Route::middleware(['auth', 'active.user', 'warehouse.context'])->group(function 
         Route::get('/putaway', [PutawayController::class, 'index'])->name('putaway.index');
         Route::get('/putaway/{putawayTask}/execute', [PutawayController::class, 'showExecute'])->name('putaway.execute');
         Route::post('/putaway/{putawayTask}/execute', [PutawayController::class, 'execute'])->name('putaway.store');
+    });
+
+    Route::prefix('inventory')->name('inventory.')->group(function (): void {
+        Route::get('/balances', [InventoryBalanceController::class, 'index'])->name('balances.index');
+        Route::get('/ledger', [StockMovementController::class, 'index'])->name('ledger.index');
+
+        Route::get('/transfers', [StockTransferController::class, 'index'])->name('transfers.index');
+        Route::get('/transfers/create', [StockTransferController::class, 'create'])->name('transfers.create');
+        Route::post('/transfers', [StockTransferController::class, 'store'])->name('transfers.store');
+        Route::post('/transfers/{stockTransfer}/receive', [StockTransferController::class, 'receive'])->name('transfers.receive');
+
+        Route::get('/opname', [StockOpnameController::class, 'index'])->name('opnames.index');
+        Route::post('/opname', [StockOpnameController::class, 'store'])->name('opnames.store');
+        Route::post('/opname/{stockOpname}/start', [StockOpnameController::class, 'start'])->name('opnames.start');
+        Route::get('/opname/{stockOpname}/count', [StockOpnameController::class, 'count'])->name('opnames.count');
+        Route::post('/opname/{stockOpname}/count', [StockOpnameController::class, 'submitCount'])->name('opnames.submit-count');
+        Route::post('/opname/{stockOpname}/finalize', [StockOpnameController::class, 'finalize'])->name('opnames.finalize');
+
+        Route::get('/adjustments', [StockAdjustmentController::class, 'index'])->name('adjustments.index');
+        Route::post('/adjustments', [StockAdjustmentController::class, 'store'])->name('adjustments.store');
+        Route::post('/adjustments/{stockAdjustment}/approve', [StockAdjustmentController::class, 'approve'])->name('adjustments.approve');
+        Route::post('/adjustments/{stockAdjustment}/reject', [StockAdjustmentController::class, 'reject'])->name('adjustments.reject');
     });
 });
 
