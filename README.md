@@ -1,58 +1,126 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# WMS Practice — Enterprise Warehouse Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Implementasi **Enterprise Warehouse Management System (WMS)** berstandar industri riil menggunakan **PHP 8.4**, **Laravel**, **Tailwind CSS v4**, dan **Alpine.js** — lengkap dengan **Immutable Stock Ledger**, algoritma rotasi stok **FEFO/FIFO**, **Pessimistic Locking** untuk mencegah *race condition*, serta **RBAC dengan Segregation of Duties (SoD)**.
 
-## About Laravel
+![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat-square&logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-Framework%20%5E13.17-FF2D20?style=flat-square&logo=laravel&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4.0-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![PHPUnit](https://img.shields.io/badge/PHPUnit-12.5%20%7C%2035%20Tests%20Passing-22C55E?style=flat-square&logo=phpunit&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-1E2563?style=flat-square)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 1. Fitur Utama & Alur Bisnis (Core Modules)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Multi-Warehouse & Location Hierarchy**
+  Struktur lokasi bertingkat: `Warehouse` -> `Zone` (`RECEIVING`, `BULK_STORAGE`, `PICK_FACE`, `QUARANTINE`, `DISPATCH`) -> `Rack/Aisle` -> `Bin` (dilengkapi `pick_sequence`, kapasitas berat/volume, dan status `is_frozen`).
+- **Master Data & Multi-UoM**
+  Manajemen `Product`, konversi satuan kemasan (`product_uoms`) ke `base_uom`, pelacakan `Batch/Lot` & `Expiry Date`, serta direktori `Supplier` & `Customer`.
+- **Inbound Management**
+  Alur terstruktur dari `Purchase Order (PO / ASN)` -> `Goods Receipt (Receiving Dock)` -> `QC Inspection` (`PASSED`, `QUARANTINE`, `REJECTED`) -> `Directed Put-away`. Stok baru berstatus *Available* setelah Put-away dikonfirmasi.
+- **Inventory Control**
+  - **Immutable Stock Movement Ledger (`stock_movements`):** Buku besar *append-only* yang memblokir `update` dan `delete` di level model.
+  - **Real-time Inventory Balances:** Pemisahan tegas antara `qty_on_hand`, `qty_allocated`, `qty_quarantine`, dan `available_qty`.
+  - **Stock Transfers:** Pemindahan `BIN_TO_BIN` atomik dan `INTER_WAREHOUSE` (`IN_TRANSIT` -> `COMPLETED`).
+  - **Stock Opname & Blind Count:** Penguncian `Bin` (`is_frozen = true`) selama sesi hitung fisik tanpa mengekspos `system_qty` ke operator.
+  - **Stock Adjustment (Maker-Checker):** Penyesuaian stok yang mewajibkan persetujuan Warehouse Manager dan melarang keras pembuat pengajuan menyetujui dokumennya sendiri.
+- **Outbound Fulfillment**
+  `Sales Order (SO)` dengan *Auto-Allocation* berbasis **FEFO** (*First-Expired, First-Out*) atau **FIFO**, generasi *Pick List* terurut berdasarkan `bins.pick_sequence`, verifikasi `Packing`, hingga penerbitan `Delivery Order` & cetak **Surat Jalan** yang memotong saldo stok secara permanen.
+- **Handheld Barcode Scanner Mode**
+  Antarmuka mobile kontras tinggi (`/scanner`) khusus operator lantai gudang untuk Put-away, Guided Picking, dan Blind Opname.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 2. Arsitektur & Engineering Best Practices
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Proyek ini dibangun dengan disiplin arsitektur modular dan strict typing (`declare(strict_types=1);` pada setiap file PHP):
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- **Strict Layered Architecture:** *Thin Controllers* -> *Form Requests* (`toDto()`) -> *Readonly DTOs* (PHP 8.4) -> *Domain Services* -> *Policies*. Service dilarang menerima `Request` atau mengembalikan HTTP response.
+- **Concurrency & Data Integrity:** Seluruh mutasi stok terpusat pada `StockLedgerService` menggunakan `DB::transaction()` dan *Pessimistic Locking* (`->lockForUpdate()`). Transfer multi-bin mengunci baris berdasar urutan `bin_id ASC` untuk mencegah *database deadlock*.
+- **State Machine via Backed Enums:** Transisi status `InboundStatus`, `OutboundStatus`, `PickListStatus`, `TransferStatus`, `OpnameStatus`, dan `AdjustmentStatus` divalidasi oleh method `canTransitionTo()` / `transitionTo()`, dan melempar `InvalidStateTransitionException` jika ilegal.
+- **RBAC, Warehouse Scoping & Audit Trail:** Kombinasi `spatie/laravel-permission`, tabel pivot `warehouse_user` (`SetWarehouseContext` middleware), `RolePermissionService` (dengan proteksi anti-lockout & `activity_log`), serta penanganan error terpusat di `bootstrap/app.php` lengkap dengan halaman error kustom (`403`, `404`, `419`, `429`, `500`, `503`).
 
-## Agentic Development
+---
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## 3. Tech Stack
+
+| Layer | Teknologi & Versi Aktual |
+| :--- | :--- |
+| **Runtime & Bahasa** | PHP 8.4 (`declare(strict_types=1);`) |
+| **Framework** | Laravel Framework (`^13.17`) |
+| **Frontend & Styling** | Laravel Blade SSR, Tailwind CSS (`^4.0.0`), Alpine.js (`^3.17.6`), Vite (`^8.0.0`) |
+| **Database** | SQLite (default lokal) / MySQL 8.0+ / PostgreSQL 16+ |
+| **RBAC & Audit Trail** | `spatie/laravel-permission` (`^8.5`), `spatie/laravel-activitylog` (`^5.1`) |
+| **Testing & Code Quality** | PHPUnit (`^12.5.12`), Laravel Pint (`^1.27`) |
+
+---
+
+## 4. Panduan Instalasi Lokal (Quick Start)
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clone repositori
+git clone https://github.com/MuhIqbal08/wms-practice.git
+cd wms-practice
 
-php artisan boost:install
+# 2. Instal dependensi PHP & JavaScript
+composer install
+npm install
+
+# 3. Siapkan environment & application key
+cp .env.example .env
+php artisan key:generate
+
+# 4. Jalankan migrasi database & seeder data awal
+php artisan migrate:fresh --seed
+
+# 5. Build aset frontend
+npm run build
+
+# 6. Jalankan server pengembangan lokal
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Akses aplikasi melalui browser di `http://localhost:8000`.
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 5. Akun Demo (Hasil Seeder)
 
-## Code of Conduct
+`UserSeeder` dan `WarehouseMasterSeeder` menyediakan 2 gudang (`WH-JKT-01` & `WH-SBY-01`), 16 SKU produk dengan batch FEFO/FIFO, serta 7 akun demo (password seluruh akun: **`password`**) untuk menguji RBAC dan *Segregation of Duties*:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Role | Email | Akses Gudang | Fokus Pengujian |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `superadmin@wms.test` | Semua Gudang | Master Data, Users, & Edit Matrix Role/Permission |
+| **Warehouse Manager** | `manager@wms.test` | Semua Gudang | Dashboard, Approve/Reject Stock Adjustment, Reports |
+| **Inventory Controller** | `ic@wms.test` | Semua Gudang | Balances, Ledger, Transfers, Opname, Request Adjustment |
+| **Inbound Admin** | `inbound@wms.test` | `WH-JKT-01` | Purchase Order / ASN & Goods Receipt di Receiving Dock |
+| **Outbound Admin** | `outbound@wms.test` | `WH-JKT-01` | Sales Order (Auto-FEFO), Shipping & Cetak Surat Jalan |
+| **QC Inspector** | `qc@wms.test` | `WH-JKT-01` | Inspeksi Karantina QC (`PASSED` / `QUARANTINE` / `REJECTED`) |
+| **Warehouse Operator** | `operator@wms.test` | `WH-JKT-01` | Put-away, Guided Picking, Packing, Blind Opname, & Scanner |
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 6. Pengujian Otomatis (Testing & Code Quality)
 
-## License
+Proyek ini dilengkapi **35 automated tests (302 assertions)** yang mencakup Unit Test (`StockLedgerService`, alokasi FEFO, State Machine & SoD) dan Feature Test (*End-to-End* Inbound, Outbound, Transfer, Opname & Adjustment SoD, RBAC & Warehouse Scoping, Manajemen Permission, serta Custom Error Pages).
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+# Jalankan seluruh test suite
+php artisan test --compact
+
+# Periksa dan rapikan gaya penulisan kode (PSR-12 / Laravel Pint)
+./vendor/bin/pint
+```
+
+---
+
+## 7. Dokumentasi Proyek
+
+Seluruh dokumen spesifikasi, arsitektur, desain UI, dan panduan operasional tersedia di repositori ini:
+
+- [PRD.md](PRD.md) — Product Requirements Document & Matriks Segregation of Duties
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Cetak Biru Arsitektur, ERD Database & State Machine
+- [DESIGN.md](DESIGN.md) — Sistem Desain UI, Palet Warna & Spesifikasi Komponen
+- [TASK.md](TASK.md) — Peta Jalan Pengerjaan & Status Checklist Fase 1–3
+- [DOCS-FASE1.md](DOCS-FASE1.md) — Penjelasan Lengkap Struktur Database, Model, Factory & Seeder
+- [documentation.docx](documentation.docx) — Panduan Pengguna (User Manual) & SOP Operasional Gudang (Non-IT)
