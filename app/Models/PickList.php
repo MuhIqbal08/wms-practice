@@ -53,6 +53,6 @@ class PickList extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(PickListItem::class);
+        return $this->hasMany(PickListItem::class)->orderBy('id');
     }
 }
