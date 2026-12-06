@@ -19,6 +19,12 @@ use App\Http\Controllers\Master\RoleController;
 use App\Http\Controllers\Master\SupplierController;
 use App\Http\Controllers\Master\UserController;
 use App\Http\Controllers\Master\WarehouseController;
+use App\Http\Controllers\Outbound\PackingController;
+use App\Http\Controllers\Outbound\PickingController;
+use App\Http\Controllers\Outbound\SalesOrderController;
+use App\Http\Controllers\Outbound\ShippingController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ScannerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard.index'));
@@ -98,6 +104,36 @@ Route::middleware(['auth', 'active.user', 'warehouse.context'])->group(function 
         Route::post('/adjustments/{stockAdjustment}/approve', [StockAdjustmentController::class, 'approve'])->name('adjustments.approve');
         Route::post('/adjustments/{stockAdjustment}/reject', [StockAdjustmentController::class, 'reject'])->name('adjustments.reject');
     });
-});
 
-require __DIR__.'/preview.php';
+    Route::prefix('outbound')->name('outbound.')->group(function (): void {
+        Route::get('/orders', [SalesOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/create', [SalesOrderController::class, 'create'])->name('orders.create');
+        Route::post('/orders', [SalesOrderController::class, 'store'])->name('orders.store');
+        Route::get('/orders/{salesOrder}', [SalesOrderController::class, 'show'])->name('orders.show');
+        Route::post('/orders/{salesOrder}/cancel', [SalesOrderController::class, 'cancel'])->name('orders.cancel');
+
+        Route::get('/picking', [PickingController::class, 'index'])->name('picking.index');
+        Route::get('/picking/{pickList}/execute', [PickingController::class, 'execute'])->name('picking.execute');
+        Route::post('/picking/{pickList}/confirm', [PickingController::class, 'confirmItem'])->name('picking.confirm');
+
+        Route::get('/packing', [PackingController::class, 'index'])->name('packing.index');
+        Route::get('/packing/{salesOrder}/pack', [PackingController::class, 'show'])->name('packing.pack');
+        Route::post('/packing/{salesOrder}/pack', [PackingController::class, 'store'])->name('packing.store');
+
+        Route::get('/shipping', [ShippingController::class, 'index'])->name('shipping.index');
+        Route::get('/shipping/{deliveryOrder}', [ShippingController::class, 'show'])->name('shipping.show');
+        Route::post('/shipping/{deliveryOrder}/dispatch', [ShippingController::class, 'dispatch'])->name('shipping.dispatch');
+        Route::get('/shipping/{deliveryOrder}/surat-jalan', [ShippingController::class, 'printSuratJalan'])->name('shipping.print');
+    });
+
+    Route::prefix('reports')->name('reports.')->group(function (): void {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::get('/stock-card', [ReportController::class, 'index'])->name('stock-card');
+    });
+
+    Route::prefix('scanner')->name('scanner.')->group(function (): void {
+        Route::get('/', [ScannerController::class, 'index'])->name('index');
+        Route::get('/putaway', [ScannerController::class, 'putaway'])->name('putaway');
+        Route::get('/picking', [ScannerController::class, 'picking'])->name('picking');
+    });
+});

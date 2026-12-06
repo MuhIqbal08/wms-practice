@@ -1,17 +1,10 @@
-@php
-    $orders = [
-        ['id' => 1, 'so_number' => 'SO-202612-0010', 'customer' => 'RSUP Cipto Mangunkusumo', 'warehouse' => 'WH-JKT-01', 'ship_date' => '2026-12-06', 'items' => 3, 'status' => \App\Enums\OutboundStatus::ALLOCATED],
-        ['id' => 2, 'so_number' => 'SO-202612-0011', 'customer' => 'Apotek Sehat Sentosa', 'warehouse' => 'WH-JKT-01', 'ship_date' => '2026-12-06', 'items' => 2, 'status' => \App\Enums\OutboundStatus::PICKING],
-        ['id' => 3, 'so_number' => 'SO-202612-0012', 'customer' => 'RSUD Dr. Soetomo', 'warehouse' => 'WH-SBY-01', 'ship_date' => '2026-12-07', 'items' => 4, 'status' => \App\Enums\OutboundStatus::DRAFT],
-        ['id' => 4, 'so_number' => 'SO-202611-0190', 'customer' => 'RSUP Cipto Mangunkusumo', 'warehouse' => 'WH-JKT-01', 'ship_date' => '2026-11-30', 'items' => 5, 'status' => \App\Enums\OutboundStatus::SHIPPED],
-    ];
-@endphp
-
 <x-layouts.app title="Sales Orders &amp; Stock Allocation" activeMenu="outbound-orders">
     <x-slot:subtitle>Manage customer delivery requests and FEFO/FIFO stock reservations.</x-slot:subtitle>
 
     <x-slot:actions>
-        <x-button :href="route('outbound.orders.create')">+ Create Sales Order</x-button>
+        @can('outbound.create')
+            <x-button :href="route('outbound.orders.create')">+ Create Sales Order</x-button>
+        @endcan
     </x-slot:actions>
 
     <div x-data="{ search: '', statusFilter: 'ALL' }" class="space-y-4">
@@ -51,21 +44,25 @@
                 </tr>
             </x-slot:head>
 
-            @foreach ($orders as $so)
-                <tr x-show="(statusFilter === 'ALL' || statusFilter === '{{ $so['status']->value }}') && (search === '' || '{{ strtolower($so['so_number'].' '.$so['customer']) }}'.includes(search.toLowerCase()))">
+            @forelse ($orders as $so)
+                <tr x-show="(statusFilter === 'ALL' || statusFilter === '{{ $so->status->value }}') && (search === '' || '{{ strtolower($so->so_number.' '.$so->customer_name) }}'.includes(search.toLowerCase()))">
                     <td class="py-3.5 px-5 font-mono font-bold text-brand-navy">
-                        <a href="{{ route('outbound.orders.show', ['id' => $so['id']]) }}" class="hover:underline">{{ $so['so_number'] }}</a>
+                        <a href="{{ route('outbound.orders.show', $so) }}" class="hover:underline">{{ $so->so_number }}</a>
                     </td>
-                    <td class="py-3.5 px-5 font-semibold text-slate-800">{{ $so['customer'] }}</td>
-                    <td class="py-3.5 px-5 font-mono text-xs">{{ $so['warehouse'] }}</td>
-                    <td class="py-3.5 px-5 font-mono text-xs">{{ $so['ship_date'] }}</td>
-                    <td class="py-3.5 px-5 text-center font-bold tabular-nums">{{ $so['items'] }}</td>
-                    <td class="py-3.5 px-5"><x-status-badge :status="$so['status']" /></td>
+                    <td class="py-3.5 px-5 font-semibold text-slate-800">{{ $so->customer_name }}</td>
+                    <td class="py-3.5 px-5 font-mono text-xs">{{ $so->warehouse->code }}</td>
+                    <td class="py-3.5 px-5 font-mono text-xs">{{ $so->requested_ship_date->toDateString() }}</td>
+                    <td class="py-3.5 px-5 text-center font-bold tabular-nums">{{ $so->items_count }}</td>
+                    <td class="py-3.5 px-5"><x-status-badge :status="$so->status" /></td>
                     <td class="py-3.5 px-5 text-right">
-                        <x-button variant="secondary" :href="route('outbound.orders.show', ['id' => $so['id']])">Detail</x-button>
+                        <x-button variant="secondary" :href="route('outbound.orders.show', $so)">Detail</x-button>
                     </td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="7"><x-empty-state title="No sales orders" description="Create a Sales Order to automatically allocate stock via FEFO/FIFO." /></td>
+                </tr>
+            @endforelse
         </x-data-table>
     </div>
 </x-layouts.app>
