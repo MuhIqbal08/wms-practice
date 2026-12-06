@@ -12,7 +12,6 @@ use App\Models\ProductBatch;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
 use App\Services\Inventory\StockTransferService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -81,13 +80,9 @@ class StockTransferController extends Controller
 
         $warehouseId = (int) $request->session()->get('current_warehouse_id');
 
-        try {
-            $transfer = $this->transferService->executeTransfer(
-                $request->toDto($warehouseId, (int) $request->user()->id),
-            );
-        } catch (DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
+        $transfer = $this->transferService->executeTransfer(
+            $request->toDto($warehouseId, (int) $request->user()->id),
+        );
 
         return redirect()
             ->route('inventory.transfers.index')
@@ -98,15 +93,11 @@ class StockTransferController extends Controller
     {
         $this->authorize('receive', $stockTransfer);
 
-        try {
-            $this->transferService->receiveInterWarehouseTransfer(
-                $stockTransfer->id,
-                [],
-                (int) $request->user()->id,
-            );
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->transferService->receiveInterWarehouseTransfer(
+            $stockTransfer->id,
+            [],
+            (int) $request->user()->id,
+        );
 
         return redirect()
             ->route('inventory.transfers.index')

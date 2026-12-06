@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\UpdateRolePermissionsRequest;
 use App\Services\Master\RolePermissionService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
@@ -45,11 +44,7 @@ class RoleController extends Controller
 
         $permissions = array_values(array_map('strval', $request->validated('permissions', [])));
 
-        try {
-            $this->rolePermissionService->updatePermissions($role->id, $permissions, (int) $request->user()->id);
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->rolePermissionService->updatePermissions($role->id, $permissions, (int) $request->user()->id);
 
         return redirect()
             ->route('master.roles.index')

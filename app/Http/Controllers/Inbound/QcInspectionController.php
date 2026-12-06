@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Inbound\StoreQcInspectionRequest;
 use App\Models\QcInspection;
 use App\Services\Inbound\QcInspectionService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -51,13 +50,9 @@ class QcInspectionController extends Controller
     {
         $this->authorize('execute', $qcInspection);
 
-        try {
-            $this->qcInspectionService->inspect(
-                $request->toDto($qcInspection->id, (int) $request->user()->id),
-            );
-        } catch (DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
+        $this->qcInspectionService->inspect(
+            $request->toDto($qcInspection->id, (int) $request->user()->id),
+        );
 
         return redirect()
             ->route('inbound.qc.index')

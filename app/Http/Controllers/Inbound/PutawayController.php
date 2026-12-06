@@ -10,7 +10,6 @@ use App\Http\Requests\Inbound\ExecutePutawayRequest;
 use App\Models\Bin;
 use App\Models\PutawayTask;
 use App\Services\Inbound\PutawayService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -63,13 +62,9 @@ class PutawayController extends Controller
     {
         $this->authorize('execute', $putawayTask);
 
-        try {
-            $this->putawayService->execute(
-                $request->toDto($putawayTask->id, (int) $request->user()->id),
-            );
-        } catch (DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
+        $this->putawayService->execute(
+            $request->toDto($putawayTask->id, (int) $request->user()->id),
+        );
 
         return redirect()
             ->route('inbound.putaway.index')

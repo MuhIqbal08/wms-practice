@@ -10,7 +10,6 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\SalesOrder;
 use App\Services\Outbound\SalesOrderService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -58,13 +57,9 @@ class SalesOrderController extends Controller
 
         $warehouseId = (int) $request->session()->get('current_warehouse_id');
 
-        try {
-            $salesOrder = $this->salesOrderService->createAndAllocate(
-                $request->toDto($warehouseId, (int) $request->user()->id),
-            );
-        } catch (DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
+        $salesOrder = $this->salesOrderService->createAndAllocate(
+            $request->toDto($warehouseId, (int) $request->user()->id),
+        );
 
         return redirect()
             ->route('outbound.orders.show', $salesOrder)
@@ -92,11 +87,7 @@ class SalesOrderController extends Controller
     {
         $this->authorize('cancel', $salesOrder);
 
-        try {
-            $this->salesOrderService->cancel($salesOrder->id);
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->salesOrderService->cancel($salesOrder->id);
 
         return redirect()
             ->route('outbound.orders.show', $salesOrder)

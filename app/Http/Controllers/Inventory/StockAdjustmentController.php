@@ -11,7 +11,6 @@ use App\Models\Bin;
 use App\Models\Product;
 use App\Models\StockAdjustment;
 use App\Services\Inventory\StockAdjustmentService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -63,11 +62,7 @@ class StockAdjustmentController extends Controller
     {
         $this->authorize('approve', $stockAdjustment);
 
-        try {
-            $this->adjustmentService->approve($stockAdjustment->id, (int) $request->user()->id);
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->adjustmentService->approve($stockAdjustment->id, (int) $request->user()->id);
 
         return redirect()
             ->route('inventory.adjustments.index')
@@ -78,15 +73,11 @@ class StockAdjustmentController extends Controller
     {
         $this->authorize('reject', $stockAdjustment);
 
-        try {
-            $this->adjustmentService->reject(
-                $stockAdjustment->id,
-                (int) $request->user()->id,
-                (string) $request->validated('rejection_reason'),
-            );
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->adjustmentService->reject(
+            $stockAdjustment->id,
+            (int) $request->user()->id,
+            (string) $request->validated('rejection_reason'),
+        );
 
         return redirect()
             ->route('inventory.adjustments.index')

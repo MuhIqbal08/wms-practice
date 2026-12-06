@@ -10,7 +10,6 @@ use App\Http\Requests\Inventory\SubmitBlindCountRequest;
 use App\Models\StockOpname;
 use App\Models\Zone;
 use App\Services\Inventory\StockOpnameService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -60,11 +59,7 @@ class StockOpnameController extends Controller
     {
         $this->authorize('review', $stockOpname);
 
-        try {
-            $this->opnameService->startCounting($stockOpname->id);
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->opnameService->startCounting($stockOpname->id);
 
         return redirect()
             ->route('inventory.opnames.index')
@@ -104,11 +99,7 @@ class StockOpnameController extends Controller
     {
         $this->authorize('review', $stockOpname);
 
-        try {
-            $discrepancies = $this->opnameService->finalizeReview($stockOpname->id);
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $discrepancies = $this->opnameService->finalizeReview($stockOpname->id);
 
         $count = count($discrepancies);
 

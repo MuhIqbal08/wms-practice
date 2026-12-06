@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Outbound\PackOrderRequest;
 use App\Models\SalesOrder;
 use App\Services\Outbound\PackingService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -55,13 +54,9 @@ class PackingController extends Controller
 
     public function store(PackOrderRequest $request, SalesOrder $salesOrder): RedirectResponse
     {
-        try {
-            $deliveryOrder = $this->packingService->packOrder(
-                $request->toDto($salesOrder->id, (int) $request->user()->id),
-            );
-        } catch (DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
+        $deliveryOrder = $this->packingService->packOrder(
+            $request->toDto($salesOrder->id, (int) $request->user()->id),
+        );
 
         return redirect()
             ->route('outbound.shipping.show', $deliveryOrder)

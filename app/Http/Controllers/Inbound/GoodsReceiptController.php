@@ -13,7 +13,6 @@ use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Services\Inbound\GoodsReceiptService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -78,13 +77,9 @@ class GoodsReceiptController extends Controller
 
         $warehouseId = (int) $request->session()->get('current_warehouse_id');
 
-        try {
-            $grn = $this->goodsReceiptService->receive(
-                $request->toDto($warehouseId, (int) $request->user()->id),
-            );
-        } catch (DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
+        $grn = $this->goodsReceiptService->receive(
+            $request->toDto($warehouseId, (int) $request->user()->id),
+        );
 
         return redirect()
             ->route('inbound.orders.index')

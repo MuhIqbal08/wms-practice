@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Outbound\DispatchOrderRequest;
 use App\Models\DeliveryOrder;
 use App\Services\Outbound\ShippingService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -56,13 +55,9 @@ class ShippingController extends Controller
     {
         $this->authorize('dispatch', $deliveryOrder);
 
-        try {
-            $this->shippingService->dispatch(
-                $request->toDto($deliveryOrder->id, (int) $request->user()->id),
-            );
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->shippingService->dispatch(
+            $request->toDto($deliveryOrder->id, (int) $request->user()->id),
+        );
 
         return redirect()
             ->route('outbound.shipping.show', $deliveryOrder)

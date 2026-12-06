@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Outbound\ConfirmPickItemRequest;
 use App\Models\PickList;
 use App\Services\Outbound\PickingService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -56,11 +55,7 @@ class PickingController extends Controller
 
     public function confirmItem(ConfirmPickItemRequest $request, PickList $pickList): RedirectResponse
     {
-        try {
-            $this->pickingService->confirmPickItem($request->toDto((int) $request->user()->id));
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $this->pickingService->confirmPickItem($request->toDto((int) $request->user()->id));
 
         return back()->with('success', 'Pick line confirmed.');
     }
